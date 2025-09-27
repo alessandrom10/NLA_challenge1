@@ -8,6 +8,7 @@
 #include "stb_image_write.h"
 
 using namespace Eigen;
+typedef Eigen::Triplet<double> T;
 
 // Function to convert RGB to grayscale
 MatrixXd convertToGrayscale(const MatrixXd& red, const MatrixXd& green,
@@ -126,7 +127,6 @@ int main(int argc, char* argv[]) {
       }
     }
   }
-
   A_1.makeCompressed();
 
   std::cout << "Number of non-zero entries is " << A_1.nonZeros() << std::endl;
@@ -137,7 +137,7 @@ int main(int argc, char* argv[]) {
   // Converting w into the correct type
   VectorXd w1(height*width);
   for (int i = 0; i < height*width; i++){
-    w1(i) = static_cast<float>(w1(i));
+    w1(i) = static_cast<float>(w(i));
   }
 
   // Applying the convolution
