@@ -1,4 +1,5 @@
 #include <Eigen/Dense>
+#include <Eigen/Sparse>
 #include <iostream>
 
 #define STB_IMAGE_IMPLEMENTATION
@@ -109,22 +110,59 @@ int main(int argc, char* argv[]) {
    ****************************************************************************************************************/
   
   // Constructing the convolution matrix A_1
-  MatrixXd A_1 = MatrixXd
+  SparseMatrix<double, RowMajor> A_1(height*width, height*width);
 
   for (int block_i = 0; block_i < height; block_i++){
     for (int block_j = 0; block_j < height; block_j++){
       for (int i = 0; i < width; i++){
         // Off-diagonal elements/non-central pixel
         if (i != 0 && i != width - 1){
-          A_1(i + block_i, j - 1 + block_j) = 1/8;
-          A_1(i + block_i, j + 1 + block_j) = 1/8;
+          A_1.coeffRef(i + block_i, i - 1 + block_j) = 1/8;
+          A_1.coeffRef(i + block_i, i + 1 + block_j) = 1/8;
         }
         
         // Diagonal elements/central pixel
-        A_1(i + block_i, j + 1 + block_j) = 2/8;
+        A_1.coeffRef(i + block_i, i + 1 + block_j) = 2/8;
       }
     }
   }
 
+  A_1.makeCompressed();
+
+  std::cout << "Number of non-zero entries is " << A_1.nonZeros() << std::endl;
+
+  /****************************************************************************************************************
+   * TASK N. 5
+   ****************************************************************************************************************/
+  // Converting w into the correct type
+  VectorXd w1(height*width);
+  for (int i = 0; i < height*width; i++){
+    w1(i) = static_cast<float>(w1(i));
+  }
+
+  // Applying the convolution
+  VectorXd convolved_image_stretched = A_1*w1;
+  
+  // Reshaping the vector into a matrix
+  MatrixXd convolved_image(height, width);
+  
+  for (int i = 0; i < height; i++){
+    for (int j = 0; j < width; j++){
+      convolved_image(i, j) = convolved_image_stretched(i*width + j);
+    }
+  }
+  
+
+  // Save the noised image using stb_image_write
+  const std::string output_convolved_image_path = "output_convolved_noised.png";
+  if (stbi_write_png(output_convolved_image_path.c_str(), width, height, 1,
+                     convolved_image.data(), width) == 0) {
+    std::cerr << "Error: Could not save convolved noised image" << std::endl;
+
+    return 1;
+  }
+
+  std::cout << "Convolved noised image saved to " << output_convolved_image_path << std::endl;
+  
   return 0;
 }
