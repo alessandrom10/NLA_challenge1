@@ -68,7 +68,7 @@ int main(int argc, char* argv[]) {
   MatrixXd m = MatrixXd::Random(height,width);
   Matrix<unsigned char, Dynamic, Dynamic, RowMajor> noise(height, width);
   noise = m.unaryExpr([](double val) -> unsigned char {
-    return static_cast<unsigned char>(val * 255.0);
+    return static_cast<unsigned char>(val * 80.0 - 40.0);
   });
 
   // Adding it to the original image
@@ -103,6 +103,28 @@ int main(int argc, char* argv[]) {
 
   // Printing the norm of v
   std::cout << "Norm of v: " << v.norm() << std::endl;
+
+  /****************************************************************************************************************
+   * TASK N. 4
+   ****************************************************************************************************************/
+  
+  // Constructing the convolution matrix A_1
+  MatrixXd A_1 = MatrixXd
+
+  for (int block_i = 0; block_i < height; block_i++){
+    for (int block_j = 0; block_j < height; block_j++){
+      for (int i = 0; i < width; i++){
+        // Off-diagonal elements/non-central pixel
+        if (i != 0 && i != width - 1){
+          A_1(i + block_i, j - 1 + block_j) = 1/8;
+          A_1(i + block_i, j + 1 + block_j) = 1/8;
+        }
+        
+        // Diagonal elements/central pixel
+        A_1(i + block_i, j + 1 + block_j) = 2/8;
+      }
+    }
+  }
 
   return 0;
 }
