@@ -150,10 +150,61 @@ bool is_matrix_symmetric(const SparseMatrix<T> &mat,
 
 template<typename T>
 void export_matrix(const std::string &filename, const SparseMatrix<T> &matrix) {
-    std::string matrixFileOut(filename);
-    Eigen::saveMarket(matrix, matrixFileOut);
-
+    saveMarket(matrix, filename);
     std::cout << "Matrix saved to " << filename << std::endl;
+}
+
+void export_vectorXd(const std::string &filename, const VectorXd &vec) {
+    // Export vector in .mtx format
+    int n = vec.size();
+    // Eigen::saveMarketVector(b, "./rhs.mtx");
+    FILE* out = fopen(filename.c_str(), "w");
+    fprintf(out,"%%%%MatrixMarket vector coordinate real general\n");
+    fprintf(out,"%d\n", n);
+    for (int i=0; i<n; i++) {
+        fprintf(out,"%d %f\n", i, vec(i));
+    }
+    fclose(out);
+    
+    std::cout << "Vector saved to " << filename << std::endl;
+}
+
+VectorXd load_vectorXd(const std::string &filename) {
+    std::ifstream file(filename);
+    if (!file.is_open()) {
+        throw std::runtime_error("Cannot open file: " + filename);
+    }
+    
+    std::string line;
+    
+    // Skip comments and banner line
+    while (std::getline(file, line)) {
+        if (line[0] != '%') break;
+    }
+    
+    // Read size (could be "n" or "n 1")
+    int size, cols = 1;
+    std::istringstream iss(line);
+    iss >> size;
+    if (iss >> cols) {
+        // If there's a second number, it's a matrix format
+        // Size is already correct
+    }
+    
+    // Allocate vector
+    Eigen::VectorXd vec(size);
+    
+    // Read values
+    for (int i = 0; i < size; i++) {
+        int dummyVal; file >> dummyVal;
+        if (!(file >> vec(i))) {
+            throw std::runtime_error("Error reading vector element " + std::to_string(i));
+        }
+    }
+    
+    file.close();
+
+    return vec;
 }
 
 ImageMatrix matrix_from_vector(const VectorXd &v, int height, int width) {

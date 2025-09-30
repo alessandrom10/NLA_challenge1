@@ -1,11 +1,7 @@
 #include <Eigen/Dense>
 #include <Eigen/Sparse>
 #include <iostream>
-
-#define STB_IMAGE_IMPLEMENTATION
-#include "stb_image.h"
-#define STB_IMAGE_WRITE_IMPLEMENTATION
-#include "stb_image_write.h"
+#include "utils.hpp"
 
 using namespace Eigen;
 typedef Eigen::Triplet<double> T;
@@ -117,6 +113,8 @@ int main(int argc, char* argv[]) {
   VectorXd w_double = w.unaryExpr([](unsigned char val) -> double {
     return static_cast<double>(val);
   });
+
+  export_vectorXd("w.mtx", w_double); // used later for task 8
   
   // Printing the norm of v
   std::cout << "Norm of v: " << v_double.norm() << std::endl;
