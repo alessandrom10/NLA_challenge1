@@ -99,7 +99,6 @@ int main(int argc, char* argv[]) {
     }
   }
   
-
   // Save the noised image using stb_image_write
   const std::string output_image_path = "output_grayscale_noised.png";
   if (stbi_write_png(output_image_path.c_str(), width, height, 1,
@@ -121,15 +120,6 @@ int main(int argc, char* argv[]) {
   v = grayscale_image.reshaped<RowMajor>(height*width, 1);
   w = grayscale_image_noised.reshaped<RowMajor>(height*width, 1);
 
-  /*
-  for (int i = 0; i < height; i++){
-    for (int j = 0; j < width; j++){
-      v(i * width + j) = grayscale_image(i, j);
-      w(i * width + j) = grayscale_image_noised(i, j);
-    }
-  }
-  */
-
   VectorXd v_double = v.unaryExpr([](unsigned char val) -> double {
     return static_cast<double>(val);
   });
@@ -148,16 +138,16 @@ int main(int argc, char* argv[]) {
   // Constructing the convolution matrix A_1
   SparseMatrix<double, RowMajor> A_1(height*width, height*width);
 
-  // Preparing vectors
-  /*
-  VectorXd main_diag = MatrixXd::Constant(height*width, 1, 1);
-  A_1.diagonal() = main_diag;
-  std::cout << "done" << std::endl;
-  */
-
-  // Another way
   std::vector<T> tripletList;
-  tripletList.reserve(height*width);
+  // The number of non-zero entries is calculated thinking about blocks.
+  // Each block is a square of size width, thus there are height blocks per side.
+  // This means that there are height blocks for the main diagonal, and height - 1 for the minor ones.
+  // The main diagonal block has ((3-1) * 2) + (3 * (width - 2)) non-zeros;
+  // the minor ones have ((2-1) * 2) + (2 * (width - 2)).
+  // These number arise from the number of non-zero entries in the convolution filter
+  // in the respective rows
+  tripletList.reserve(((3-1)*2 + 3*(width-2))*height + ((2-1)*2 + 2*(width-1))*(height-1));
+
   for(int i=0; i<height*width; i++) {
     // Main tri-diagonal
     tripletList.push_back(T(i, i, 1./4.));
@@ -173,7 +163,7 @@ int main(int argc, char* argv[]) {
       tripletList.push_back(T(i, i - width, 1./8.));
     }
     if (i >= width && i % width != 0){
-      tripletList.push_back(T(i, i - (width + 1), 1./8.));
+      tripletList.push_back(T(i, i - width - 1, 1./8.));
     }
 
     // Upper bi-diagonal
@@ -186,46 +176,21 @@ int main(int argc, char* argv[]) {
   }
 
   A_1.setFromTriplets(tripletList.begin(), tripletList.end());
-  /*
-  for (int block_i = 0; block_i < height; block_i++){
-    for (int block_j = 0; block_j < height; block_j++){
-      for (int i = 0; i < width; i++){
-        // Off-diagonal elements/non-central pixel
-        if (i != 0 && i != width - 1){
-          A_1.coeffRef(i + block_i, i - 1 + block_j) = 1/8;
-          A_1.coeffRef(i + block_i, i + 1 + block_j) = 1/8;
-        }
-        
-        // Diagonal elements/central pixel
-        A_1.coeffRef(i + block_i, i + 1 + block_j) = 2/8;
-      }
-    }
-  }
-  */
-  A_1.makeCompressed();
+  A_1.makeCompressed();   // this is necessary for using A_1 in other operations
 
   std::cout << "Number of non-zero entries is " << A_1.nonZeros() << std::endl;
 
   /****************************************************************************************************************
    * TASK N. 5
    ****************************************************************************************************************/ 
-  // Applying the convolution
+  // Applying the convolution and exporting it to a matrix of the correct type (unsigned char)
   VectorXd convolved_image_stretched = A_1*w_double;
   Matrix<double, Dynamic, Dynamic, RowMajor> convolved_image_d = convolved_image_stretched.reshaped<RowMajor>(width, height);
   
-  // Reshaping the vector into a matrix
   Matrix<unsigned char, Dynamic, Dynamic, RowMajor> convolved_image(height, width);
   convolved_image = convolved_image_d.unaryExpr([](double val) -> unsigned char {
     return static_cast<unsigned char>(val);
   });
-  
-  /*
-  for (int i = 0; i < height; i++){
-    for (int j = 0; j < width; j++){
-      convolved_image(i, j) = static_cast<unsigned char>(convolved_image_stretched(i*width + j));
-    }
-  }
-  */
   
   // Save the noised image using stb_image_write
   const std::string output_convolved_image_path = "output_convolved_noised.png";
