@@ -34,7 +34,7 @@ int main(int argc, char* argv[]) {
     return 1;
   }
 
-  std::cout << "Image loaded: " << width << "x" << height << " with "
+  std::cout << "Image loaded: " << height << "x" << width << " with "
             << channels << " channels." << std::endl;
 
   // Prepare Eigen matrices for each RGB channel
@@ -61,15 +61,6 @@ int main(int argc, char* argv[]) {
     return static_cast<unsigned char>(val * 255.0);
   });
 
-  // Save the greyscale image using stb_image_write
-  const std::string output_normal_image_path = "output_normal.png";
-  if (stbi_write_png(output_normal_image_path.c_str(), width, height, 1,
-                     grayscale_image.data(), width) == 0) {
-    std::cerr << "Error: Could not save noised image" << std::endl;
-
-    return 1;
-  }
-
 
   /****************************************************************************************************************
    * TASK N. 2
@@ -85,7 +76,6 @@ int main(int argc, char* argv[]) {
 
   // Adding it to the original image: a for loop must be employed since otherwise
   // there may be over or underflow
-  // FIX THIS
   Matrix<unsigned char, Dynamic, Dynamic, RowMajor> grayscale_image_noised(height, width);
   for (int i = 0; i < height; i++){
     for (int j = 0; j < width; j++){
