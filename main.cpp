@@ -30,7 +30,7 @@ int main(int argc, char* argv[]) {
     return 1;
   }
 
-  std::cout << "Image loaded: " << height << "x" << width << " with "
+  std::cout << "Image loaded: " << height << "x" << width << " width "
             << channels << " channels." << std::endl;
 
   // Prepare Eigen matrices for each RGB channel
@@ -173,7 +173,7 @@ int main(int argc, char* argv[]) {
    ****************************************************************************************************************/ 
   // Applying the convolution and exporting it to a matrix of the correct type (unsigned char)
   VectorXd convolved_image_stretched = A_1*w_double;
-  Matrix<double, Dynamic, Dynamic, RowMajor> convolved_image_d = convolved_image_stretched.reshaped<RowMajor>(width, height);
+  Matrix<double, Dynamic, Dynamic, RowMajor> convolved_image_d = convolved_image_stretched.reshaped<RowMajor>(height, width);
   
   Matrix<unsigned char, Dynamic, Dynamic, RowMajor> convolved_image(height, width);
   convolved_image = convolved_image_d.unaryExpr([](double val) -> unsigned char {
