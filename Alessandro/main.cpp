@@ -60,57 +60,40 @@ int main(int argc, char* argv[]) {
     std::cout << "Edge detected image saved to task11_edge_detected.png" << std::endl;
 
     /****************************************************************************************************************
-    * TASK 12 -- NOT WORKING
+    * TASK 12
     ****************************************************************************************************************/
 
-    // Construct 3I + A3
+    // Construct 3I + A3 as a SparseMatrix
     SparseMatrix<double> I(height * width, height * width);
     I.setIdentity();
     SparseMatrix<double> system_matrix = 3.0 * I + A3;
-    system_matrix.makeCompressed();   // ensure sparse operations are safe
 
     // Convert original image to vector w
     VectorXd w = vector_from_matrix(image);
 
-    // Jacobi preconditioner: inverse of the diagonal
-    VectorXd diag = system_matrix.diagonal();
-    for(int i = 0; i < diag.size(); i++)
-        if(diag(i) == 0) diag(i) = 1.0; // avoid division by zero
-    VectorXd M_inv = diag.cwiseInverse();
+    // BiCGSTAB iterative solver
+    Eigen::BiCGSTAB<SparseMatrix<double>, Eigen::IncompleteLUT<double>> solver;  // preconditioned
+    solver.setTolerance(1e-8);
+    solver.compute(system_matrix);
 
-    // Initial guess
-    VectorXd y = VectorXd::Zero(w.size());
+    // Solve
+    VectorXd y = solver.solve(w);
 
-    // Safe relaxation parameter
-    double alpha = 1.0 / diag.maxCoeff();
-    double tol = 1e-8;
+    // Report iteration count and final residual
+    std::cout << "BiCGSTAB iterations: " << solver.iterations() << std::endl;
+    std::cout << "Final relative residual: " << solver.error() << std::endl;
 
-    // Compute initial residual
-    VectorXd r = w - system_matrix * y;
-    int iter = 0;
-
-    // Preconditioned Richardson iteration
-    while(r.norm() / w.norm() > tol) {
-        y += alpha * M_inv.cwiseProduct(r);
-        r = w - system_matrix * y;
-        iter++;
-    }
-
-    // Report iteration count and final relative residual
-    std::cout << "Richardson iterations: " << iter << std::endl;
-    std::cout << "Final relative residual: " << r.norm() / w.norm() << std::endl;
-
-    // Save the solution vector for Task 13
-    export_vectorXd("Matrixes/y2.mtx", y);
+    // Optionally, save the solution for the next task
+    export_vectorXd("../Matrixes/y2.mtx", y);
 
     /****************************************************************************************************************
-    * TASK 13 -- NOT WORKING
+    * TASK 13
     ****************************************************************************************************************/
 
     // Convert the solution vector y into a PNG image
     ImageMatrix y_image = matrix_from_vector(y, height, width);
 
     // Save the resulting image
-    save_image(y_image, "Pictures/task13_y_image.png");
+    save_image(y_image, "../Pictures/task13_y_image.png");
     return 0;
 }
