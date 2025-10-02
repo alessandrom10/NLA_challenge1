@@ -30,7 +30,7 @@ int main(int argc, char* argv[]) {
     ImageMatrix result1 = apply_filter(image, sharpening_filter);
 
     SparseMatrix<double> A2 = construct_filter_matrix(image.rows(), image.cols(), sharpening_filter);
-    export_matrix("A2.mtx", A2);
+    export_matrix("Matrixes/A2.mtx", A2);
 
     std::cout << "Non zero matrices of A2: " << A2.nonZeros() << std::endl;
     std::cout << "Is A2 symmetric: " << (is_matrix_symmetric(A2) ? "true" : "false") << std::endl; 
@@ -40,8 +40,8 @@ int main(int argc, char* argv[]) {
 
     ImageMatrix result2 = matrix_from_vector(result2_vector, image.rows(), image.cols());
 
-    save_image(result1, "test_img1.png");
-    save_image(result2, "test_img2.png");
+    save_image(result1, "Pictures/test_img1.png");
+    save_image(result2, "Pictures/test_img2.png");
 
     std::cout << "Both ways produced similar result: " << (result1.isApprox(result2, 0) ? "true" : "false") << std::endl;
 

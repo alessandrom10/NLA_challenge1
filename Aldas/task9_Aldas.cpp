@@ -21,7 +21,7 @@ int main(int argc, char* argv[]) {
 
     ImageMatrix image = matrix_from_vector(x, height, width);
 
-    save_image(image, "task9_img.png");
+    save_image(image, "Pictures/task9_img.png");
 
     return 0;
 }

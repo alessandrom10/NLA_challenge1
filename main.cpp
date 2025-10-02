@@ -18,7 +18,7 @@ int main(int argc, char* argv[]) {
    * TASK N. 1
    ****************************************************************************************************************/
 
-  const char* input_image_path = "./uma.jpg";
+  const char* input_image_path = "Pictures/uma.jpg";
 
    // Load the image using stb_image
   int width, height, channels;
@@ -86,7 +86,7 @@ int main(int argc, char* argv[]) {
   }
   
   // Save the noised image using stb_image_write
-  const std::string output_image_path = "output_grayscale_noised.png";
+  const std::string output_image_path = "Pictures/output_grayscale_noised.png";
   if (stbi_write_png(output_image_path.c_str(), width, height, 1,
                      grayscale_image_noised.data(), width) == 0) {
     std::cerr << "Error: Could not save noised image" << std::endl;
@@ -114,7 +114,7 @@ int main(int argc, char* argv[]) {
     return static_cast<double>(val);
   });
 
-  export_vectorXd("w.mtx", w_double); // used later for task 8
+  export_vectorXd("Matrixes/w.mtx", w_double); // used later for task 8
   
   // Printing the norm of v
   std::cout << "Norm of v: " << v_double.norm() << std::endl;
@@ -181,7 +181,7 @@ int main(int argc, char* argv[]) {
   });
   
   // Save the noised image using stb_image_write
-  const std::string output_convolved_image_path = "output_convolved_noised.png";
+  const std::string output_convolved_image_path = "Pictures/output_convolved_noised.png";
   if (stbi_write_png(output_convolved_image_path.c_str(), width, height, 1,
                      convolved_image.data(), width) == 0) {
     std::cerr << "Error: Could not save convolved noised image" << std::endl;
