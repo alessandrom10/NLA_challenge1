@@ -13,9 +13,14 @@
 #include "stb_image_write.h"
 
 using namespace Eigen;
+using DoubleMatrix = Matrix<double, Dynamic, Dynamic, RowMajor>;
 using ImageMatrix = Matrix<unsigned char, Dynamic, Dynamic, RowMajor>;
 
-ImageMatrix load_image_to_matrix(const char* input_image_path) {
+DoubleMatrix clamp_matrix(const DoubleMatrix &m) {
+    return m.cwiseMax(0.0).cwiseMin(255.0);
+}
+
+DoubleMatrix load_image_to_matrix(const char* input_image_path) {
     // Load the image using stb_image
     int width, height, channels;
     // for greyscale images force to load only one channel
@@ -25,49 +30,51 @@ ImageMatrix load_image_to_matrix(const char* input_image_path) {
         exit(1);
     }
 
-    std::cout << "Image " << input_image_path << " loaded: " << width << "x" << height << " with " << channels << " channels." << std::endl;
-
+    std::cout << "Image " << input_image_path << " loaded." << std::endl;
+    std::cout << "    Height:   " << height << std::endl;
+    std::cout << "    Width:    " << width << std::endl;
+    std::cout << "    Channels: " << channels << std::endl;
+    
     // Prepare Eigen matrix
-    MatrixXd image_matrix_xd(height, width);
+    DoubleMatrix image_matrix_xd(height, width);
 
     // Fill the matrix with image data
     for (int i = 0; i < height; ++i) {
         for (int j = 0; j < width; ++j) {
-            int index = (i * width + j) * channels;  // 1 channel (Greyscale) 3 channels (RGB)
-            image_matrix_xd(i, j) = image_data[index] / 255.0;
+            int index = (i * width + j) * channels;  // 1 channel (Greyscale), 3 channels (RGB)
+            image_matrix_xd(i, j) = static_cast<double>(image_data[index]);
         }
     }
     // Free memory!!!
     stbi_image_free(image_data);
 
-    ImageMatrix image_matrix(height, width);
-    // Use Eigen's unaryExpr to map the grayscale values (0.0 to 1.0) to 0 to 255
-    image_matrix = image_matrix_xd.unaryExpr([](double val) -> unsigned char {
-        return static_cast<unsigned char>(val * 255.0);
-    });
-
-    return image_matrix;
+    return image_matrix_xd;
 }
 
-void save_image(const ImageMatrix &image_matrix, const std::string &output_image_path) {
-    // Save the image using stb_image_write
+void save_image(const DoubleMatrix &double_matrix, const std::string &output_image_path) {
+    ImageMatrix image_matrix = clamp_matrix(double_matrix).cast<unsigned char>();
+    
     int width = image_matrix.cols();
     int height = image_matrix.rows();
+
+    // Save the image using stb_image_write
     if (stbi_write_png(output_image_path.c_str(), width, height, 1,
                        image_matrix.data(), width) == 0) {
         std::cerr << "Error: Could not save output image" << std::endl;
         exit(1);
     }
 
-    std::cout << "Images saved to " << output_image_path << std::endl;
+    std::cout << "Image saved to " << output_image_path << std::endl;
 }
 
-ImageMatrix apply_filter(const ImageMatrix &image, const Matrix3d &filter) {
+// This function applies filter by simple for loops (that is a bad way!).
+// Only used to check the result.
+DoubleMatrix apply_filter(const DoubleMatrix &image, const Matrix3d &filter) {
     // Applying filter in a non-effective way (using the for loops and formula at the top of challenge description)
     int height = image.rows();
     int width = image.cols();
 
-    ImageMatrix result = ImageMatrix::Zero(height, width);
+    DoubleMatrix result = DoubleMatrix::Zero(height, width);
 
     for (int i = 0; i < height; i++) {
         for (int j = 0; j < width; j++) {
@@ -80,20 +87,21 @@ ImageMatrix apply_filter(const ImageMatrix &image, const Matrix3d &filter) {
                     int nj = j + kj - 1;
                     if (ni < 0 || ni >= height || nj < 0 || nj >= width) 
                         continue;
-                    sum += filter(ki, kj) * static_cast<double>(image(ni, nj));
+                    sum += filter(ki, kj) * image(ni, nj);
                 }
             }
-
-            result(i, j) = static_cast<unsigned char>(std::clamp(sum, 0.0, 255.0));
+            
+            result(i, j) = sum;
         }
     }
 
+    // return clamp_matrix(result);
     return result;
 }
 
 SparseMatrix<double> construct_filter_matrix(int height, int width, const Matrix3d &filter) {
     int total_elements = height * width;
-    SparseMatrix<double> filter_matrix(total_elements, total_elements);
+    SparseMatrix<double, RowMajor> filter_matrix(total_elements, total_elements);
 
     std::vector<Triplet<double>> triplet_list;
 
@@ -117,35 +125,32 @@ SparseMatrix<double> construct_filter_matrix(int height, int width, const Matrix
         }
     }
 
-
     filter_matrix.setFromTriplets(triplet_list.begin(), triplet_list.end());
+    filter_matrix.makeCompressed();
 
     return filter_matrix;
 }
 
-VectorXd vector_from_matrix(const ImageMatrix &matrix) {
+VectorXd vector_from_matrix(const DoubleMatrix &matrix) {
     int height = matrix.rows();
     int width = matrix.cols();
     VectorXd v(height * width);
 
     for (int i = 0; i < height; i++){
         for (int j = 0; j < width; j++){
-            v(i * width + j) = static_cast<double>(matrix(i, j));
+            v(i * width + j) = matrix(i, j);
         }
     }
 
     return v;
 }
 
-template<typename T>
-bool is_matrix_symmetric(const SparseMatrix<T> &mat, 
-                         typename NumTraits<T>::Real tolerance = NumTraits<T>::dummy_precision()) {
+bool is_matrix_symmetric(const SparseMatrix<double> &mat, double tolerance = 1e-10) {
     if (mat.rows() != mat.cols()) {
         return false;  // Must be square
     }
     
-    SparseMatrix<T> transpose = mat.transpose();
-    return mat.isApprox(transpose, tolerance);
+    return mat.isApprox(mat.transpose(), tolerance);
 }
 
 template<typename T>
@@ -207,24 +212,18 @@ VectorXd load_vectorXd(const std::string &filename) {
     return vec;
 }
 
-ImageMatrix matrix_from_vector(const VectorXd &v, int height, int width) {
-    MatrixXd image_matrix_xd(height, width);
+DoubleMatrix matrix_from_vector(const VectorXd &v, int height, int width) {
+    DoubleMatrix matrix(height, width);
 
     // Fill the matrix with image data
     for (int i = 0; i < height; ++i) {
         for (int j = 0; j < width; ++j) {
             int index = (i * width + j);  // 1 channel (Greyscale)
-            image_matrix_xd(i, j) = v(index);
+            matrix(i, j) = v(index);
         }
     }
 
-    ImageMatrix image_matrix(height, width);
-    // Use Eigen's unaryExpr to map the grayscale values (0.0 to 1.0) to 0 to 255
-    image_matrix = image_matrix_xd.unaryExpr([](double val) -> unsigned char {
-        return static_cast<unsigned char>(val);
-    });
-
-    return image_matrix;
+    return matrix;
 }
 
 VectorXd clamp_values(const VectorXd &v, double min_val, double max_val) {
@@ -233,4 +232,15 @@ VectorXd clamp_values(const VectorXd &v, double min_val, double max_val) {
         result(i) = std::clamp(v(i), min_val, max_val);
     }
     return result;
+}
+
+void print_task_start(int task_id) {
+    std::cout << std::endl;
+    std::cout << "******************" << std::endl;
+    std::cout << "*     TASK " << task_id << (task_id < 10 ? " " : "") << "    *" << std::endl;
+    std::cout << "******************" << std::endl;
+}
+
+std::string bool_str(bool b) {
+    return (b ? "true" : "false");
 }

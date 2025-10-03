@@ -5,15 +5,6 @@
  */
 
 
-/*
-TODO
-export A2, w
-copy LIS solver code
-read a2 and w
-figure out the good solver, apply it
-figure out the good preconditioning, apply it
-*/
-
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -23,10 +14,10 @@ figure out the good preconditioning, apply it
 
 LIS_INT main(int argc, char* argv[])
 {
-    char A2_filename[] = "A2.mtx";
-    char w_filename[] = "w.mtx";
-    char solution_filename[] = "task8_sol.txt";
-    char residual_history_filename[] = "task8_res_history.txt";
+    char A2_filename[] = "../Matrices/A2.mtx";
+    char w_filename[] = "../Matrices/w.mtx";
+    char solution_filename[] = "../Matrices/task8_sol-tmp.txt";
+    char residual_history_filename[] = "../Matrices/task8_res_history-tmp.txt";
 
 	LIS_Comm comm;
 	LIS_MATRIX A0,A;
