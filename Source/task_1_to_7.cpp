@@ -142,7 +142,7 @@ int main(int argc, char* argv[]) {
                        0, -2, 0;
 
   SparseMatrix<double> A2 = construct_filter_matrix(image.rows(), image.cols(), sharpening_filter);
-  export_matrix("Matrixes/A2.mtx", A2); // used for task 8 (LIS solver)
+  export_matrix("../Matrices/A2.mtx", A2); // used for task 8 (LIS solver)
 
   std::cout << "Non zeroes of A2: " << A2.nonZeros() << std::endl;
   std::cout << "Is A2 symmetric:  " << bool_str(is_matrix_symmetric(A2)) << std::endl; 

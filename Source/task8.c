@@ -2,8 +2,17 @@
  * task 8. solving equation with LIS
  * 
  * some code copied from test1.c from lis library, and also from NLA labs
+ * 
+ * Compilation and running:
+ * 	   apptainer shell <apptainer container>
+ *     source /u/sw/etc/bash.bashrc
+ * 	   module load gcc-glibc
+ *     module load lis
+ *     cd <path to here>/Source
+ * 
+ *     mpicc -DUSE_MPI -I${mkLisInc} -L${mkLisLib} -llis task8.c -o task8
+ *     mpirun -n 4 ./task8
  */
-
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -11,13 +20,12 @@
 #include <math.h>
 #include "lis.h"
 
-
 LIS_INT main(int argc, char* argv[])
 {
     char A2_filename[] = "../Matrices/A2.mtx";
     char w_filename[] = "../Matrices/w.mtx";
-    char solution_filename[] = "../Matrices/task8_sol-tmp.txt";
-    char residual_history_filename[] = "../Matrices/task8_res_history-tmp.txt";
+    char solution_filename[] = "../Matrices/task8_sol.txt";
+    char residual_history_filename[] = "../Matrices/task8_res_history.txt";
 
 	LIS_Comm comm;
 	LIS_MATRIX A0,A;
@@ -85,9 +93,12 @@ LIS_INT main(int argc, char* argv[])
 	}
 
 	err = lis_solver_create(&solver); CHKERR(err);
-	// NOTE: using Gauss-Seidel, as the matrix A2 is symmetric and positive definite (and strictly diagonally dominant by rows)
+	// NOTE: using Gauss-Seidel, as the matrix A2 is strictly diagonally dominant by rows
 	// (this is based on the construction of A2)
-	lis_solver_set_option("-print mem -maxiter 1000 -tol 1.0e-14 -i gs",solver);
+	// So we are guaranteed that Gauss-Seidel converges
+	lis_solver_set_option("-print mem -maxiter 10000 -tol 1.0e-14 -i gs",solver);
+	// NOTE: Also possible to use BiCGSTAB with ILU preconditioner (also gives good results)
+	// lis_solver_set_option("-print mem -maxiter 10000 -tol 1.0e-14 -i bicgstab -p ilu",solver);
 	err = lis_solver_set_optionC(solver);
 	CHKERR(err);	
 
