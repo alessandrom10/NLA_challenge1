@@ -162,5 +162,74 @@ int main(int argc, char* argv[]) {
 
   std::cout << "Both ways produced similar result: " << (result1.isApprox(result2, 1e-10) ? "true" : "false") << std::endl;
 
+  /****************************************************************************************************************
+  * TASK 10
+  ****************************************************************************************************************/
+
+  print_task_start(10);
+
+  // Define edge detection kernel H_{ed2} (Sobel vertical)
+  Matrix3d H_ed2;
+  H_ed2 << -1, -2, -1,
+            0,  0,  0,
+            1,  2,  1;
+
+  SparseMatrix<double> A3 = construct_filter_matrix(height, width, H_ed2);
+
+  std::cout << "Number of non-zero entries in A3: " << A3.nonZeros() << std::endl;
+  std::cout << "Is A3 symmetric? " << bool_str(is_matrix_symmetric(A3)) << std::endl;
+
+  /****************************************************************************************************************
+  * TASK 11
+  ****************************************************************************************************************/
+
+  print_task_start(11);
+
+  // Apply the edge detection filter
+  VectorXd task11_result_vector = A3 * v;
+
+  // Convert back to matrix
+  DoubleMatrix task11_result_matrix = matrix_from_vector(task11_result_vector, height, width);
+
+  // Save the resulting image
+  save_image(task11_result_matrix, "../Pictures/task11_edge_detected.png");
+
+  // NOTE: below is a check with a straightforward filter application, to check if result is correct
+  DoubleMatrix edge_filtered_2 = apply_filter(image, H_ed2);
+  std::cout << "Is task11_result_vector and edge_filtered_2 the same? ";
+  std::cout << bool_str(task11_result_matrix.isApprox(edge_filtered_2, 1e-10)) << std::endl;
+
+  /****************************************************************************************************************
+  * TASK 12
+  ****************************************************************************************************************/
+
+  print_task_start(12);
+
+  // Construct 3I + A3 as a SparseMatrix
+  SparseMatrix<double> I(height * width, height * width);
+  I.setIdentity();
+  SparseMatrix<double> system_matrix = 3.0 * I + A3;
+
+  // BiCGSTAB iterative solver
+  BiCGSTAB<SparseMatrix<double>, IncompleteLUT<double>> solver;  // preconditioned
+  solver.setTolerance(1e-8);
+  solver.compute(system_matrix);
+
+  // Solve
+  VectorXd y = solver.solve(w);
+
+  // Report iteration count and final residual
+  std::cout << "BiCGSTAB iterations:     " << solver.iterations() << std::endl;
+  std::cout << "Final relative residual: " << solver.error() << std::endl;
+
+  /****************************************************************************************************************
+  * TASK 13
+  ****************************************************************************************************************/
+
+  print_task_start(13);
+
+  DoubleMatrix y_matrix = matrix_from_vector(y, height, width);
+  save_image(y_matrix, "../Pictures/task13_y_image.png");
+
   return 0;
 }
