@@ -54,6 +54,10 @@ int main(int argc, char* argv[]) {
   VectorXd w = vector_from_matrix(noised_image);
 
   export_vectorXd("../Matrices/w.mtx", w); // used later for task 8 (LIS solver)
+
+  std::cout << "Number of entries of v: " << v.rows() << std::endl;
+  std::cout << "Number of entries of w: " << w.rows() << std::endl;
+  std::cout << "M x N = " << height * width << std::endl;
   
   std::cout << "Norm of v: " << v.norm() << std::endl;
 
