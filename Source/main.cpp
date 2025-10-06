@@ -1,7 +1,7 @@
 /**
  * Tasks 1 to 7 (up until the one which requires LIS).
  * Compilation and running: 
- *   g++ -I ${mkEigenInc} task_1_to_7.cpp -o a.out
+ *   g++ -I ${mkEigenInc} main.cpp -o a.out
  *   ./a.out
  */
 
