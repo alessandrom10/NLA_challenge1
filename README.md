@@ -89,7 +89,7 @@ The repository follows a compact, reproducible structure:
 
 ## 👥 Authors
 
-Developed by Alessandro Masini, Francesco Calzona and Aldas Lenkšas
+Developed by Francesco Calzona, Aldas Lenkšas and Alessandro Masini
 
 ---
 
